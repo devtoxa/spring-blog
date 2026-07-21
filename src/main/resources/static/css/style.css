@@ -1,0 +1,95 @@
+/* ============================================
+   Spring Blog - 공통 스타일
+   ============================================ */
+
+/* 기본 폰트 */
+body {
+    font-family: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+    background-color: #f8f9fa;
+    color: #212529;
+}
+
+/* 네비게이션 바 */
+.navbar-brand {
+    font-size: 1.3rem;
+    letter-spacing: -0.5px;
+}
+
+/* 카드 스타일 */
+.card {
+    border: 1px solid #e9ecef;
+    border-radius: 8px;
+    transition: box-shadow 0.2s;
+}
+.card:hover {
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+/* 게시글 목록 카드 */
+.card-title a:hover {
+    color: #0d6efd !important;
+}
+
+/* 배지 스타일 */
+.badge {
+    font-weight: 500;
+    font-size: 0.75rem;
+}
+
+/* 페이징 */
+.pagination .page-link {
+    border-radius: 6px;
+    margin: 0 2px;
+    border: 1px solid #dee2e6;
+}
+.pagination .page-item.active .page-link {
+    background-color: #198754;
+    border-color: #198754;
+}
+
+/* 버튼 */
+.btn-success {
+    background-color: #198754;
+    border-color: #198754;
+}
+.btn-success:hover {
+    background-color: #157347;
+    border-color: #146c43;
+}
+
+/* 사이드바 */
+.list-group-item {
+    border-left: 0;
+    border-right: 0;
+}
+.list-group-item:first-child {
+    border-top: 0;
+}
+
+/* TOAST UI Editor 영역 */
+#toastEditor {
+    min-height: 500px;
+}
+
+/* 프린터 스타일 */
+@media print {
+    .navbar, footer, .btn, .pagination {
+        display: none !important;
+    }
+    .post-content {
+        page-break-inside: avoid;
+    }
+}
+
+/* 코드 블록 스타일 오버라이드 */
+.toastui-editor-contents pre {
+    font-size: 14px !important;
+    line-height: 1.6 !important;
+}
+
+/* 반응형調整 */
+@media (max-width: 768px) {
+    .pdf-viewer-frame {
+        height: 400px;
+    }
+}

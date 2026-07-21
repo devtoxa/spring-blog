@@ -1,0 +1,23 @@
+# IntelliJ IDEA
+*.class
+*.jar
+*.war
+
+# Maven
+target/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+*.iml
+.vscode/
+
+# Upload files
+upload/*
+!upload/.gitkeep
+
+# Logs
+*.log

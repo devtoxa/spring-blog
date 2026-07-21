@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org"
+      xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layout}">
+<head>
+    <title layout:title-pattern="$CONTENT_TITLE">글쓰기</title>
+
+    <!-- TOAST UI Editor CSS -->
+    <link rel="stylesheet" href="https://uicdn.toast.com/editor/latest/toastui-editor.min.css">
+</head>
+<body>
+<div layout:fragment="content">
+    <div class="row justify-content-center">
+        <div class="col-lg-10">
+            <h4 class="mb-4">
+                <i class="bi bi-pencil-square"></i>
+                <span th:text="${post != null} ? '글 수정' : '새 글 작성'"></span>
+            </h4>
+
+            <!--
+                TOAST UI Editor가 마크다운 형식으로 작성한 본문을 hidden textarea에 저장.
+                폼 제출 시 Editor의 마크다운 데이터가 hidden 필드에 담겨 서버로 전송됨.
+            -->
+            <form th:action="${post != null} ? @{/post/{id}/edit(id=${post.id})} : @{/post/write}"
+                  method="post" enctype="multipart/form-data" id="postForm">
+
+                <!-- 제목 -->
+                <div class="mb-3">
+                    <input type="text" class="form-control form-control-lg" name="title"
+                           id="postTitle" placeholder="제목을 입력하세요" required
+                           th:value="${post != null} ? ${post.title} : ''">
+                </div>
+
+                <!-- 카테고리 -->
+                <div class="mb-3">
+                    <select class="form-select" name="category" id="postCategory">
+                        <option value="">카테고리 선택</option>
+                        <option th:each="cat : ${categories}" th:value="${cat}" th:text="${cat}"
+                                th:selected="${post != null and post.category == cat}"></option>
+                        <option value="Java">Java</option>
+                        <option value="Spring">Spring</option>
+                        <option value="Python">Python</option>
+                        <option value="JavaScript">JavaScript</option>
+                        <option value="C#">C#</option>
+                        <option value="C++">C++</option>
+                        <option value="DevOps">DevOps</option>
+                        <option value="Database">Database</option>
+                        <option value="기타">기타</option>
+                    </select>
+                </div>
+
+                <!-- TOAST UI Editor 영역 -->
+                <div class="mb-3 border rounded">
+                    <div id="toastEditor"></div>
+                </div>
+
+                <!-- 마크다운 데이터를 서버로 전송하기 위한 hidden textarea -->
+                <textarea name="content" id="markdownContent" style="display:none;"></textarea>
+
+                <!-- 파일 업로드 (PDF, 이미지) -->
+                <div class="mb-3">
+                    <label class="form-label fw-bold">
+                        <i class="bi bi-paperclip"></i> 첨부파일 (PDF, 이미지 등)
+                    </label>
+                    <input type="file" class="form-control" name="files" id="fileInput"
+                           multiple accept=".pdf,.png,.jpg,.jpeg,.gif,.bmp,.webp">
+                    <div class="form-text">여러 파일을 선택할 수 있습니다. (최대 50MB)</div>
+                    <!-- 파일 미리보기 영역 -->
+                    <div id="filePreview" class="mt-2"></div>
+                </div>
+
+                <!-- 기존 첨부파일 (수정 시) -->
+                <div th:if="${post != null and post.attachments != null and !post.attachments.isEmpty()}"
+                     class="mb-3">
+                    <label class="form-label fw-bold">기존 첨부파일</label>
+                    <div class="list-group list-group-flush" id="existingFiles">
+                        <div class="list-group-item d-flex justify-content-between align-items-center"
+                             th:each="att : ${post.attachments}">
+                            <div>
+                                <i class="bi"
+                                   th:classappend="${att.isPdf()} ? 'bi-file-earmark-pdf text-danger' : 'bi-file-earmark-image text-primary'"></i>
+                                <span th:text="${att.originalName}"></span>
+                                <small class="text-muted" th:text="'(' + ${#numbers.formatInteger(att.fileSize / 1024, 1, 'COMMA') + ' KB'} + ')'"></small>
+                            </div>
+                            <button type="button" class="btn btn-outline-danger btn-sm"
+                                    onclick="deleteExistingFile(this)" th:data-id="${att.id}">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 버튼 -->
+                <div class="d-flex justify-content-between">
+                    <a th:href="@{/}" class="btn btn-outline-secondary">
+                        <i class="bi bi-arrow-left"></i> 목록
+                    </a>
+                    <div>
+                        <button type="submit" class="btn btn-success" id="submitBtn">
+                            <i class="bi bi-check-lg"></i>
+                            <span th:text="${post != null} ? '수정 완료' : '발행'"></span>
+                        </button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<th:block layout:fragment="js">
+    <!-- TOAST UI Editor JS -->
+    <script src="https://uicdn.toast.com/editor/latest/toastui-editor-all.min.js"></script>
+
+    <script>
+        // ============================================
+        // TOAST UI Editor 초기화
+        // - 코드 문법 강조(Code Highlight) 플러그인 활성화
+        // - 이미지 업로드 핸들러 설정
+        // ============================================
+        const editor = new toastui.Editor({
+            el: document.querySelector('#toastEditor'),
+            height: '500px',
+            initialEditType: 'markdown',
+            previewStyle: 'vertical',
+            usageStatistics: false,
+            language: 'ko',
+            // 코드 문법 강조 설정 (Prism.js와 통합)
+            codeBlockLanguages: [
+                'java', 'javascript', 'python', 'c', 'cpp', 'csharp',
+                'ruby', 'go', 'kotlin', 'typescript', 'sql', 'bash',
+                'html', 'css', 'json', 'xml', 'yaml', 'markdown'
+            ],
+            // 툴바 커스터마이징
+            toolbarItems: [
+                'heading', 'bold', 'italic', 'strike',
+                'divider',
+                'hr', 'quote',
+                'divider',
+                'ul', 'ol', 'task', 'indent', 'outdent',
+                'divider',
+                'table', 'link',
+                'divider',
+                'code', 'codeblock',
+                'divider'
+            ],
+            // 이미지 업로드 핸들러
+            hooks: {
+                addImageBlobHook: function(blob, callback) {
+                    const formData = new FormData();
+                    formData.append('image', blob);
+
+                    fetch('/upload/image', {
+                        method: 'POST',
+                        body: formData
+                    })
+                    .then(response => response.text())
+                    .then(url => {
+                        callback(url, blob.name);
+                    })
+                    .catch(error => {
+                        console.error('이미지 업로드 실패:', error);
+                        callback('', blob.name);
+                    });
+                }
+            }
+        });
+
+        // 기존 게시글 내용이 있으면 에디터에 로드
+        th:if="${post != null}"
+        const existingContent = /*[[${post?.content}]]*/ '';
+        if (existingContent) {
+            editor.setMarkdown(existingContent);
+        }
+
+        // ============================================
+        // 폼 제출 시 에디터의 마크다운 데이터를 hidden textarea에 동기화
+        // ============================================
+        document.getElementById('postForm').addEventListener('submit', function(e) {
+            const markdown = editor.getMarkdown();
+            document.getElementById('markdownContent').value = markdown;
+
+            if (!document.getElementById('postTitle').value.trim()) {
+                e.preventDefault();
+                alert('제목을 입력해주세요.');
+                return false;
+            }
+            if (!markdown.trim()) {
+                e.preventDefault();
+                alert('내용을 입력해주세요.');
+                return false;
+            }
+        });
+
+        // ============================================
+        // 파일 선택 시 미리보기
+        // ============================================
+        document.getElementById('fileInput').addEventListener('change', function(e) {
+            const preview = document.getElementById('filePreview');
+            preview.innerHTML = '';
+
+            Array.from(e.target.files).forEach(function(file) {
+                const icon = file.type === 'application/pdf'
+                    ? '<i class="bi bi-file-earmark-pdf text-danger fs-4"></i>'
+                    : '<i class="bi bi-file-earmark-image text-primary fs-4"></i>';
+
+                const size = (file.size / 1024).toFixed(1);
+
+                const item = document.createElement('div');
+                item.className = 'd-flex align-items-center mb-1';
+                item.innerHTML = icon + ' <span class="ms-2">' + file.name + '</span>' +
+                    '<small class="text-muted ms-2">(' + size + ' KB)</small>';
+                preview.appendChild(item);
+            });
+        });
+
+        // ============================================
+        // 기존 첨부파일 삭제
+        // ============================================
+        function deleteExistingFile(btn) {
+            if (!confirm('이 첨부파일을 삭제하시겠습니까?')) return;
+
+            const id = btn.getAttribute('data-id');
+            fetch('/attachment/' + id + '/delete', { method: 'POST' })
+                .then(function(response) {
+                    if (response.ok) {
+                        btn.closest('.list-group-item').remove();
+                    } else {
+                        alert('삭제에 실패했습니다.');
+                    }
+                });
+        }
+    </script>
+</th:block>
+</body>
+</html>
